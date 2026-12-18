@@ -61,7 +61,7 @@ export default function PersonalFinalScreen({
   return (
     <section
       ref={wrapRef}
-      className="relative w-full min-h-screen bg-[#050505] px-4 sm:px-6 pt-20 pb-28 flex flex-col items-center justify-center overflow-y-auto"
+      className="relative w-full min-h-screen bg-[#050505] px-4 sm:px-6 pt-16 sm:pt-20 pb-28 sm:pb-32 flex flex-col items-center justify-center overflow-y-auto"
       aria-label="Personal Birthday Message and Final Screen"
     >
       <div
@@ -72,20 +72,20 @@ export default function PersonalFinalScreen({
         }}
       />
 
-      <div className="relative z-10 w-full max-w-2xl mx-auto flex flex-col items-center text-center gap-6">
-        {/* Centered, Compact Luxury Gold Framed Portrait */}
-        <div className="portrait-emerge flex flex-col items-center">
-          <div className="relative p-2.5 rounded-2xl gold-frame bg-gradient-to-b from-[#1d160c] to-[#080705]">
-            <div className="overflow-hidden rounded-xl border border-[#D4AF37]/40 w-40 sm:w-48 md:w-52 aspect-[3/4]">
+      <div className="relative z-10 w-full max-w-2xl mx-auto flex flex-col items-center text-center gap-5 sm:gap-6">
+        {/* Centered, Compact Luxury Gold Framed Portrait with Symmetric Padding */}
+        <div className="portrait-emerge flex flex-col items-center w-full">
+          <div className="relative w-52 sm:w-60 mx-auto p-3 sm:p-3.5 rounded-2xl gold-frame bg-gradient-to-b from-[#1d160c] to-[#080705] flex flex-col items-center">
+            <div className="w-full overflow-hidden rounded-xl border border-[#D4AF37]/40 aspect-[3/4]">
               <img
                 src="/assets/character_portrait.webp"
                 alt="Divya Dharshan (DD) studio portrait"
                 className="w-full h-full object-cover object-top block"
               />
             </div>
-            <div className="pt-2.5 pb-0.5 flex items-center justify-center gap-1.5">
-              <Crown className="w-3 h-3 text-[#D4AF37]" />
-              <p className="font-cinzel text-[10px] tracking-[0.28em] text-[#F5D98A] uppercase">
+            <div className="pt-3 pb-0.5 flex items-center justify-center gap-1.5 w-full">
+              <Crown className="w-3 h-3 text-[#D4AF37] shrink-0" />
+              <p className="font-cinzel text-[9px] sm:text-[10px] tracking-[0.2em] sm:tracking-[0.24em] text-[#F5D98A] uppercase whitespace-nowrap">
                 DIVYA DHARSHAN · (DD)
               </p>
             </div>
@@ -93,7 +93,7 @@ export default function PersonalFinalScreen({
         </div>
 
         {/* Cinematic Animated Personal Message Card Below */}
-        <div className="w-full luxury-stage-card rounded-3xl px-5 py-7 sm:px-10 sm:py-9 flex flex-col items-center gap-5">
+        <div className="w-full luxury-stage-card rounded-3xl px-5 py-6 sm:px-10 sm:py-9 flex flex-col items-center gap-4 sm:gap-5">
           <p className="msg-line font-cinzel text-[11px] tracking-[0.32em] text-[#D4AF37] uppercase">
             A Personal Wish
           </p>

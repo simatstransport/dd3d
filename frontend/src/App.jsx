@@ -81,8 +81,8 @@ export default function App() {
     };
   }, []);
 
-  const handleBeginExperience = async () => {
-    await soundtrack.start();
+  const handleBeginExperience = () => {
+    soundtrack.start();
     setSkipPortraitAnim(false);
     setScene('portrait');
   };

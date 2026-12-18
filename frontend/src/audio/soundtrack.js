@@ -78,15 +78,15 @@ class CinematicSoundtrack {
 
     this.ctx = new AudioCtx();
     const compressor = this.ctx.createDynamicsCompressor();
-    compressor.threshold.value = -16;
-    compressor.knee.value = 18;
-    compressor.ratio.value = 4;
+    compressor.threshold.value = -12;
+    compressor.knee.value = 16;
+    compressor.ratio.value = 3.2;
 
     this.masterGain = this.ctx.createGain();
     this.masterGain.gain.value = this.isMuted ? 0 : this.volume;
 
     this.musicGain = this.ctx.createGain();
-    this.musicGain.gain.value = 0.85;
+    this.musicGain.gain.value = 1.35;
 
     this.analyser = this.ctx.createAnalyser();
     this.analyser.fftSize = 256;
@@ -108,9 +108,9 @@ class CinematicSoundtrack {
     this.reverbNode.buffer = impulse;
 
     const wetGain = this.ctx.createGain();
-    wetGain.gain.value = 0.44;
+    wetGain.gain.value = 0.38;
     const dryGain = this.ctx.createGain();
-    dryGain.gain.value = 0.72;
+    dryGain.gain.value = 0.92;
 
     this.musicGain.connect(dryGain);
     this.musicGain.connect(this.reverbNode);
@@ -123,11 +123,37 @@ class CinematicSoundtrack {
     this.analyser.connect(this.ctx.destination);
   }
 
-  async start() {
+  _unlockMobileAudio() {
+    if (!this.ctx) return;
+    try {
+      // Play a 1-frame buffer synchronously inside user gesture to unlock iOS/Android Web Audio
+      const silent = this.ctx.createBuffer(1, 1, this.ctx.sampleRate);
+      const src = this.ctx.createBufferSource();
+      src.buffer = silent;
+      src.connect(this.ctx.destination);
+      src.start(0);
+    } catch {
+      // ignore if context not ready
+    }
+  }
+
+  start() {
     this._ensureContext();
     if (!this.ctx) return;
-    if (this.ctx.state === 'suspended') {
-      await this.ctx.resume();
+    this._unlockMobileAudio();
+    if (this.ctx.state !== 'running') {
+      this.ctx.resume().catch(() => {});
+    }
+    if (!this._unlockBound && typeof window !== 'undefined') {
+      this._unlockBound = true;
+      const resumeOnTap = () => {
+        if (this.ctx && this.isPlaying && this.ctx.state !== 'running') {
+          this._unlockMobileAudio();
+          this.ctx.resume().catch(() => {});
+        }
+      };
+      window.addEventListener('touchstart', resumeOnTap, { passive: true });
+      window.addEventListener('pointerdown', resumeOnTap, { passive: true });
     }
     if (this.isPlaying) return;
     this.isPlaying = true;
@@ -210,11 +236,11 @@ class CinematicSoundtrack {
     osc2Gain.gain.value = 0.2;
 
     filter.type = 'lowpass';
-    filter.frequency.setValueAtTime(2200, now);
-    filter.frequency.exponentialRampToValueAtTime(520, now + duration);
+    filter.frequency.setValueAtTime(3200, now);
+    filter.frequency.exponentialRampToValueAtTime(820, now + duration);
 
     env.gain.setValueAtTime(0.0001, now);
-    env.gain.linearRampToValueAtTime(gainAmt, now + 0.025);
+    env.gain.linearRampToValueAtTime(gainAmt * 1.45, now + 0.02);
     env.gain.exponentialRampToValueAtTime(0.0001, now + duration);
 
     pan.pan.value = panVal;
@@ -269,20 +295,31 @@ class CinematicSoundtrack {
     });
   }
 
-  _playSubBass(freq, gainAmt = 0.22, duration = 3.8) {
+  _playSubBass(freq, gainAmt = 0.24, duration = 3.8) {
     if (!this.ctx || !this.musicGain) return;
     const now = this.ctx.currentTime;
     const osc = this.ctx.createOscillator();
+    const oscHarm = this.ctx.createOscillator();
     const env = this.ctx.createGain();
+    const harmGain = this.ctx.createGain();
     osc.type = 'sine';
     osc.frequency.setValueAtTime(freq, now);
+    // Add octave-above overtone so phone speakers clearly reproduce the warm bassline
+    oscHarm.type = 'triangle';
+    oscHarm.frequency.setValueAtTime(freq * 2, now);
+    harmGain.gain.value = 0.42;
+
     env.gain.setValueAtTime(0.0001, now);
-    env.gain.linearRampToValueAtTime(gainAmt, now + 0.25);
+    env.gain.linearRampToValueAtTime(gainAmt, now + 0.2);
     env.gain.exponentialRampToValueAtTime(0.0001, now + duration);
     osc.connect(env);
+    oscHarm.connect(harmGain);
+    harmGain.connect(env);
     env.connect(this.musicGain);
     osc.start(now);
+    oscHarm.start(now);
     osc.stop(now + duration + 0.05);
+    oscHarm.stop(now + duration + 0.05);
   }
 
   triggerSfx(kind) {
@@ -385,16 +422,16 @@ class CinematicSoundtrack {
         : 0.6;
 
     if (barPos === 0) {
-      this._playSubBass(chord.root, 0.16 * intensity, 4.1);
-      this._playStringPad(chord.pad, 0.068 * intensity, 4.2);
+      this._playSubBass(chord.root, 0.24 * intensity, 4.1);
+      this._playStringPad(chord.pad, 0.11 * intensity, 4.2);
     }
 
     const arpNote = chord.arp[barPos % chord.arp.length];
     const pan = Math.sin(this.stepIndex * 0.7) * 0.45;
-    this._playPianoNote(arpNote, 0.105 * intensity, 2.5, pan);
+    this._playPianoNote(arpNote, 0.16 * intensity, 2.5, pan);
 
     if (barPos === 3 || barPos === 7) {
-      this._playPianoNote(arpNote * 0.5, 0.075 * intensity, 2.8, -pan * 0.6);
+      this._playPianoNote(arpNote * 0.5, 0.11 * intensity, 2.8, -pan * 0.6);
     }
 
     this.stepIndex += 1;

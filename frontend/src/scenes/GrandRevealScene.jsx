@@ -36,11 +36,15 @@ export default function GrandRevealScene({ lowPower, autoReturnDelayMs = 6800, o
       renderer = new THREE.WebGLRenderer({ antialias: !lowPower, powerPreference: 'high-performance' });
     } catch {
       setWebglFailed(true);
-      return () => clearTimeout(readyTimer);
+      return () => {
+        clearTimeout(readyTimer);
+        if (autoReturnTimer) clearTimeout(autoReturnTimer);
+      };
     }
 
     const w = container.clientWidth || window.innerWidth;
     const h = container.clientHeight || window.innerHeight;
+    const isNarrow = w / h < 0.85;
     renderer.setPixelRatio(Math.min(window.devicePixelRatio, lowPower ? 1.25 : 2));
     renderer.setSize(w, h);
     renderer.toneMapping = THREE.ACESFilmicToneMapping;
@@ -54,20 +58,17 @@ export default function GrandRevealScene({ lowPower, autoReturnDelayMs = 6800, o
     scene.environment = pmrem.fromScene(new RoomEnvironment(), 0.04).texture;
 
     const camera = new THREE.PerspectiveCamera(45, w / h, 0.1, 100);
-    const isNarrow = w / h < 0.85;
-    camera.position.set(0, 0.1, isNarrow ? 15.8 : 12.6);
 
     const composer = new EffectComposer(renderer);
     composer.addPass(new RenderPass(scene, camera));
     const bloomPass = new UnrealBloomPass(
       new THREE.Vector2(w, h),
-      lowPower ? 0.55 : 0.85,
-      0.55,
-      0.28
+      lowPower ? 0.45 : 0.72,
+      0.5,
+      0.32
     );
     composer.addPass(bloomPass);
 
-    // Dramatic Warm Studio Lighting
     const key = new THREE.DirectionalLight(0xfff8e7, 2.8);
     key.position.set(4, 6, 8);
     scene.add(key);
@@ -93,40 +94,107 @@ export default function GrandRevealScene({ lowPower, autoReturnDelayMs = 6800, o
       emissiveIntensity: 0.35,
     });
 
-    const hbGeo = new TextGeometry('HAPPY BIRTHDAY', {
-      font,
-      size: 0.62,
-      depth: 0.18,
-      curveSegments: 12,
-      bevelEnabled: true,
-      bevelThickness: 0.03,
-      bevelSize: 0.02,
-      bevelSegments: 4,
-    });
-    hbGeo.center();
-    const hbMesh = new THREE.Mesh(hbGeo, goldMat);
-    hbMesh.position.set(0, 1.75, 0);
-    hbMesh.scale.setScalar(0.001);
-    scene.add(hbMesh);
+    const titleGroup = new THREE.Group();
+    titleGroup.position.y = isNarrow ? 0.75 : 0.25;
+    scene.add(titleGroup);
+
+    const geosToDispose = [];
+    let topMeshes = [];
+
+    if (isNarrow) {
+      // Stack "HAPPY" over "BIRTHDAY" on mobile portrait so letters stay large and never clip edges
+      const g1 = new TextGeometry('HAPPY', {
+        font,
+        size: 0.64,
+        depth: 0.16,
+        curveSegments: 12,
+        bevelEnabled: true,
+        bevelThickness: 0.025,
+        bevelSize: 0.018,
+        bevelSegments: 4,
+      });
+      g1.center();
+      const m1 = new THREE.Mesh(g1, goldMat);
+      m1.position.set(0, 2.15, 0);
+      m1.scale.setScalar(0.001);
+      titleGroup.add(m1);
+
+      const g2 = new TextGeometry('BIRTHDAY', {
+        font,
+        size: 0.64,
+        depth: 0.16,
+        curveSegments: 12,
+        bevelEnabled: true,
+        bevelThickness: 0.025,
+        bevelSize: 0.018,
+        bevelSegments: 4,
+      });
+      g2.center();
+      const m2 = new THREE.Mesh(g2, goldMat);
+      m2.position.set(0, 1.25, 0);
+      m2.scale.setScalar(0.001);
+      titleGroup.add(m2);
+
+      geosToDispose.push(g1, g2);
+      topMeshes = [m1, m2];
+    } else {
+      const hbGeo = new TextGeometry('HAPPY BIRTHDAY', {
+        font,
+        size: 0.62,
+        depth: 0.18,
+        curveSegments: 12,
+        bevelEnabled: true,
+        bevelThickness: 0.03,
+        bevelSize: 0.02,
+        bevelSegments: 4,
+      });
+      hbGeo.center();
+      const hbMesh = new THREE.Mesh(hbGeo, goldMat);
+      hbMesh.position.set(0, 1.7, 0);
+      hbMesh.scale.setScalar(0.001);
+      titleGroup.add(hbMesh);
+      geosToDispose.push(hbGeo);
+      topMeshes = [hbMesh];
+    }
 
     const ddGeo = new TextGeometry('DD', {
       font,
-      size: 2.2,
-      depth: 0.4,
+      size: isNarrow ? 1.85 : 2.2,
+      depth: 0.38,
       curveSegments: 16,
       bevelEnabled: true,
-      bevelThickness: 0.065,
-      bevelSize: 0.042,
+      bevelThickness: 0.06,
+      bevelSize: 0.04,
       bevelSegments: 5,
     });
     ddGeo.center();
     const ddMesh = new THREE.Mesh(ddGeo, goldMat);
-    ddMesh.position.set(0, -0.1, 0);
+    ddMesh.position.set(0, isNarrow ? -0.45 : -0.15, 0);
     ddMesh.scale.setScalar(0.001);
-    scene.add(ddMesh);
+    titleGroup.add(ddMesh);
+    geosToDispose.push(ddGeo);
 
-    // Earth Dissolve -> Golden Explosion & Fireworks Particle System
-    const pCount = lowPower ? 1200 : 2800;
+    // Measure full-scale bounding box width to compute exact non-clipping camera Z
+    topMeshes.forEach((m) => m.scale.setScalar(1));
+    ddMesh.scale.setScalar(1);
+    const fullBox = new THREE.Box3().setFromObject(titleGroup);
+    const fullWidth = Math.max(4.0, fullBox.max.x - fullBox.min.x);
+    topMeshes.forEach((m) => m.scale.setScalar(0.001));
+    ddMesh.scale.setScalar(0.001);
+
+    const computeIdealZ = (vw, vh) => {
+      const aspect = vw / Math.max(1, vh);
+      const hFovHalfTan = Math.tan(THREE.MathUtils.degToRad(camera.fov) / 2) * aspect;
+      // Leave ~16% horizontal margin on each side
+      return Math.max(9.2, (fullWidth * 0.66) / Math.max(0.18, hFovHalfTan));
+    };
+
+    const targetZ2 = computeIdealZ(w, h);
+    const targetZ1 = targetZ2 + 1.2;
+    camera.position.set(0, 0.15, targetZ2 + 3.2);
+
+    // Particles & Confetti
+    const pCount = lowPower ? 1000 : 2400;
     const pPos = new Float32Array(pCount * 3);
     const pVel = new Float32Array(pCount * 3);
     const pCol = new Float32Array(pCount * 3);
@@ -138,7 +206,6 @@ export default function GrandRevealScene({ lowPower, autoReturnDelayMs = 6800, o
     ];
 
     for (let i = 0; i < pCount; i++) {
-      // Start clustered as dissolving sphere
       const r = 1.45 * Math.cbrt(Math.random());
       const th = Math.random() * Math.PI * 2;
       const ph = Math.acos(2 * Math.random() - 1);
@@ -146,7 +213,7 @@ export default function GrandRevealScene({ lowPower, autoReturnDelayMs = 6800, o
       pPos[i * 3 + 1] = r * Math.sin(ph) * Math.sin(th);
       pPos[i * 3 + 2] = r * Math.cos(ph);
 
-      const speed = 1.8 + Math.random() * 5.4;
+      const speed = 1.8 + Math.random() * 5.0;
       pVel[i * 3] = Math.sin(ph) * Math.cos(th) * speed;
       pVel[i * 3 + 1] = Math.sin(ph) * Math.sin(th) * speed + 1.2;
       pVel[i * 3 + 2] = Math.cos(ph) * speed;
@@ -170,8 +237,7 @@ export default function GrandRevealScene({ lowPower, autoReturnDelayMs = 6800, o
     const particles = new THREE.Points(pGeo, pMat);
     scene.add(particles);
 
-    // Falling Golden Confetti Ribbons
-    const cCount = lowPower ? 180 : 420;
+    const cCount = lowPower ? 160 : 360;
     const confettiGeo = new THREE.PlaneGeometry(0.08, 0.16);
     const confettiMat = new THREE.MeshBasicMaterial({
       color: 0xf5d98a,
@@ -191,9 +257,6 @@ export default function GrandRevealScene({ lowPower, autoReturnDelayMs = 6800, o
     }));
     scene.add(confettiMesh);
 
-    // GSAP Reveal Timeline
-    const targetZ1 = isNarrow ? 14.0 : 10.6;
-    const targetZ2 = isNarrow ? 13.0 : 9.6;
     let exploded = false;
     const tl = gsap.timeline();
     tl.to(camera.position, { z: targetZ1, duration: 2.0, ease: 'power2.inOut' })
@@ -201,22 +264,25 @@ export default function GrandRevealScene({ lowPower, autoReturnDelayMs = 6800, o
         exploded = true;
         soundtrack.triggerSfx('firework');
       }, 0.7)
-      .to(hbMesh.scale, { x: 1, y: 1, z: 1, duration: 1.5, ease: 'back.out(1.4)' }, 1.1)
-      .to(ddMesh.scale, { x: 1, y: 1, z: 1, duration: 1.7, ease: 'elastic.out(1, 0.65)' }, 2.1)
+      .to(
+        topMeshes.map((m) => m.scale),
+        { x: 1, y: 1, z: 1, duration: 1.4, stagger: 0.18, ease: 'back.out(1.4)' },
+        1.0
+      )
+      .to(ddMesh.scale, { x: 1, y: 1, z: 1, duration: 1.6, ease: 'elastic.out(1, 0.65)' }, 2.0)
       .add(() => {
         soundtrack.triggerSfx('firework');
-      }, 2.4)
-      .to(camera.position, { z: targetZ2, y: 0.05, duration: 2.5, ease: 'power2.out' }, 2.2);
+      }, 2.3)
+      .to(camera.position, { z: targetZ2, y: 0.05, duration: 2.4, ease: 'power2.out' }, 2.1);
 
-    // Periodic fireworks burst respawn
     const fwInterval = setInterval(() => {
       if (!exploded) return;
       soundtrack.triggerSfx('firework');
-      const ox = (Math.random() - 0.5) * 7;
-      const oy = 1 + Math.random() * 3.5;
+      const ox = (Math.random() - 0.5) * 6;
+      const oy = 1 + Math.random() * 3.2;
       const oz = (Math.random() - 0.5) * 3 - 1;
       const posAttr = pGeo.getAttribute('position');
-      for (let i = 0; i < Math.min(350, pCount); i++) {
+      for (let i = 0; i < Math.min(300, pCount); i++) {
         const idx = Math.floor(Math.random() * pCount);
         posAttr.array[idx * 3] = ox;
         posAttr.array[idx * 3 + 1] = oy;
@@ -236,6 +302,7 @@ export default function GrandRevealScene({ lowPower, autoReturnDelayMs = 6800, o
       const nh = container.clientHeight || window.innerHeight;
       camera.aspect = nw / nh;
       camera.updateProjectionMatrix();
+      camera.position.z = computeIdealZ(nw, nh);
       renderer.setSize(nw, nh);
       composer.setSize(nw, nh);
     };
@@ -250,20 +317,18 @@ export default function GrandRevealScene({ lowPower, autoReturnDelayMs = 6800, o
       const t = clock.getElapsedTime();
       const tel = soundtrack.getTelemetry();
 
-      // Cinematic subtle camera sway & audio-reactive bloom
-      camera.position.x = Math.sin(t * 0.42) * 0.55;
+      camera.position.x = Math.sin(t * 0.42) * 0.35;
       camera.lookAt(0, 0.1, 0);
-      bloomPass.strength = (lowPower ? 0.45 : 0.72) + tel.bass * 0.5;
-      goldSpot.intensity = 24 + tel.energy * 26;
+      bloomPass.strength = (lowPower ? 0.38 : 0.6) + tel.bass * 0.4;
+      goldSpot.intensity = 24 + tel.energy * 24;
 
-      hbMesh.rotation.y = Math.sin(t * 0.55) * 0.08;
-      ddMesh.rotation.y = Math.sin(t * 0.45) * 0.12;
+      titleGroup.rotation.y = Math.sin(t * 0.45) * 0.08;
 
       if (exploded) {
         const posAttr = pGeo.getAttribute('position');
         for (let i = 0; i < pCount; i++) {
           const i3 = i * 3;
-          pVel[i3 + 1] -= 1.8 * dt; // gravity
+          pVel[i3 + 1] -= 1.8 * dt;
           pVel[i3] *= 0.992;
           pVel[i3 + 2] *= 0.992;
           posAttr.array[i3] += pVel[i3] * dt;
@@ -301,8 +366,7 @@ export default function GrandRevealScene({ lowPower, autoReturnDelayMs = 6800, o
       cancelAnimationFrame(raf);
       tl.kill();
       window.removeEventListener('resize', onResize);
-      hbGeo.dispose();
-      ddGeo.dispose();
+      geosToDispose.forEach((g) => g.dispose());
       goldMat.dispose();
       pGeo.dispose();
       pMat.dispose();
@@ -315,34 +379,34 @@ export default function GrandRevealScene({ lowPower, autoReturnDelayMs = 6800, o
         container.removeChild(renderer.domElement);
       }
     };
-  }, [lowPower]);
+  }, [lowPower, autoReturnDelayMs, onContinue]);
 
   return (
     <section
-      className="relative w-full min-h-screen bg-[#050505] overflow-hidden flex flex-col items-center justify-end pb-24 md:pb-14"
+      className="relative w-full min-h-screen bg-[#050505] overflow-hidden flex flex-col items-center justify-end pb-24 sm:pb-16"
       aria-label="Grand Birthday Reveal"
     >
       {!webglFailed ? (
         <div ref={mountRef} className="absolute inset-0 w-full h-full" />
       ) : (
         <div className="absolute inset-0 flex flex-col items-center justify-center text-center px-6">
-          <p className="font-cinzel text-2xl md:text-4xl tracking-[0.35em] text-gold-gradient mb-3">
+          <p className="font-cinzel text-2xl md:text-4xl tracking-[0.3em] text-gold-gradient mb-3">
             HAPPY BIRTHDAY
           </p>
-          <h2 className="font-cinzel font-black text-8xl md:text-9xl text-gold-3d">DD</h2>
+          <h2 className="font-cinzel font-black text-7xl md:text-9xl text-gold-3d">DD</h2>
         </div>
       )}
 
       <div
-        className={`relative z-20 flex flex-col items-center gap-3 text-center px-6 transition-all duration-1000 ${
+        className={`relative z-20 flex flex-col items-center gap-2.5 text-center px-5 transition-all duration-1000 ${
           revealReady ? 'opacity-100 translate-y-0' : 'opacity-0 translate-y-6 pointer-events-none'
         }`}
       >
-        <p className="font-cinzel text-sm sm:text-base tracking-[0.34em] text-gold-gradient uppercase">
+        <p className="font-cinzel text-xs sm:text-base tracking-[0.28em] text-gold-gradient uppercase">
           DIVYA DHARSHAN · (DD)
         </p>
-        <p className="font-editorial italic text-base md:text-lg text-[#F5D98A]/90 tracking-wider">
-          <Sparkles className="w-4 h-4 inline mr-2 text-[#D4AF37]" />
+        <p className="font-editorial italic text-sm sm:text-lg text-[#F5D98A]/90 tracking-wide">
+          <Sparkles className="w-3.5 h-3.5 inline mr-1.5 text-[#D4AF37]" />
           120 voices united across the globe for you
         </p>
         <button type="button" onClick={onContinue} className="luxury-btn gold-ring-pulse">
