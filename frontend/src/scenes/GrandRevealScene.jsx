@@ -55,7 +55,7 @@ export default function GrandRevealScene({ lowPower, autoReturnDelayMs = 6800, o
 
     const camera = new THREE.PerspectiveCamera(45, w / h, 0.1, 100);
     const isNarrow = w / h < 0.85;
-    camera.position.set(0, 0.2, isNarrow ? 14.5 : 11.5);
+    camera.position.set(0, 0.1, isNarrow ? 15.8 : 12.6);
 
     const composer = new EffectComposer(renderer);
     composer.addPass(new RenderPass(scene, camera));
@@ -105,23 +105,23 @@ export default function GrandRevealScene({ lowPower, autoReturnDelayMs = 6800, o
     });
     hbGeo.center();
     const hbMesh = new THREE.Mesh(hbGeo, goldMat);
-    hbMesh.position.set(0, 1.35, 0);
+    hbMesh.position.set(0, 1.75, 0);
     hbMesh.scale.setScalar(0.001);
     scene.add(hbMesh);
 
     const ddGeo = new TextGeometry('DD', {
       font,
-      size: 2.35,
-      depth: 0.42,
+      size: 2.2,
+      depth: 0.4,
       curveSegments: 16,
       bevelEnabled: true,
-      bevelThickness: 0.07,
-      bevelSize: 0.045,
+      bevelThickness: 0.065,
+      bevelSize: 0.042,
       bevelSegments: 5,
     });
     ddGeo.center();
     const ddMesh = new THREE.Mesh(ddGeo, goldMat);
-    ddMesh.position.set(0, -0.7, 0);
+    ddMesh.position.set(0, -0.1, 0);
     ddMesh.scale.setScalar(0.001);
     scene.add(ddMesh);
 
@@ -192,8 +192,8 @@ export default function GrandRevealScene({ lowPower, autoReturnDelayMs = 6800, o
     scene.add(confettiMesh);
 
     // GSAP Reveal Timeline
-    const targetZ1 = isNarrow ? 12.2 : 8.6;
-    const targetZ2 = isNarrow ? 11.2 : 7.4;
+    const targetZ1 = isNarrow ? 14.0 : 10.6;
+    const targetZ2 = isNarrow ? 13.0 : 9.6;
     let exploded = false;
     const tl = gsap.timeline();
     tl.to(camera.position, { z: targetZ1, duration: 2.0, ease: 'power2.inOut' })

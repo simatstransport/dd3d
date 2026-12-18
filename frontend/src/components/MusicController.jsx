@@ -37,7 +37,7 @@ export default function MusicController({ lowPower, onToggleLowPower }) {
 
   return (
     <aside
-      className="fixed bottom-4 left-4 right-4 md:left-6 md:right-auto md:w-auto z-50 luxury-glass rounded-full px-4 py-2.5 flex items-center justify-between gap-3 md:gap-4"
+      className="fixed bottom-3 left-3 right-3 md:bottom-4 md:left-6 md:right-auto md:w-auto max-w-[calc(100vw-24px)] z-50 luxury-glass rounded-full px-3 sm:px-4 py-2 flex items-center justify-between gap-2 sm:gap-3 md:gap-4"
       aria-label="Soundtrack Controller"
     >
       {/* Play / Pause */}
@@ -66,7 +66,7 @@ export default function MusicController({ lowPower, onToggleLowPower }) {
       </div>
 
       {/* Progress Scrubber */}
-      <div className="flex items-center gap-2 flex-1 md:flex-initial min-w-[90px] md:w-32">
+      <div className="flex items-center gap-1.5 sm:gap-2 flex-1 md:flex-initial min-w-0 md:w-32">
         <span className="text-[10px] font-cinzel text-[#F5D98A]/80 tabular-nums">
           {fmt(audioState.currentTime)}
         </span>

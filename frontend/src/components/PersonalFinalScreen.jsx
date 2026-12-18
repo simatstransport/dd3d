@@ -131,35 +131,35 @@ export default function PersonalFinalScreen({
           </div>
 
           <div className="msg-line flex flex-wrap items-center justify-center gap-2.5 sm:gap-3 pt-2 w-full">
-            <button type="button" onClick={onReplay} className="luxury-btn w-full sm:w-auto">
-              <RotateCcw className="w-3.5 h-3.5" />
+            <button type="button" onClick={onReplay} className="luxury-btn w-full sm:w-auto max-w-full !tracking-[0.14em] sm:!tracking-[0.2em]">
+              <RotateCcw className="w-3.5 h-3.5 shrink-0" />
               <span>REPLAY EXPERIENCE</span>
             </button>
 
             <button
               type="button"
               onClick={onExploreLanguages}
-              className="luxury-btn-ghost py-2.5 px-4 w-full sm:w-auto"
+              className="luxury-btn-ghost py-2.5 px-4 w-full sm:w-auto max-w-full !tracking-[0.12em] sm:!tracking-[0.16em]"
             >
-              <Globe2 className="w-3.5 h-3.5" />
+              <Globe2 className="w-3.5 h-3.5 shrink-0" />
               <span>EXPLORE 120 LANGUAGES</span>
             </button>
 
             <button
               type="button"
               onClick={onViewPortrait}
-              className="luxury-btn-ghost py-2.5 px-4 w-full sm:w-auto"
+              className="luxury-btn-ghost py-2.5 px-4 w-full sm:w-auto max-w-full !tracking-[0.12em] sm:!tracking-[0.16em]"
             >
-              <Eye className="w-3.5 h-3.5" />
+              <Eye className="w-3.5 h-3.5 shrink-0" />
               <span>VIEW TYPOGRAPHIC PORTRAIT</span>
             </button>
 
             <button
               type="button"
               onClick={handleShare}
-              className="luxury-btn-ghost py-2.5 px-4 w-full sm:w-auto"
+              className="luxury-btn-ghost py-2.5 px-4 w-full sm:w-auto max-w-full !tracking-[0.12em] sm:!tracking-[0.16em]"
             >
-              {copied ? <Check className="w-3.5 h-3.5 text-[#F5D98A]" /> : <Share2 className="w-3.5 h-3.5" />}
+              {copied ? <Check className="w-3.5 h-3.5 shrink-0 text-[#F5D98A]" /> : <Share2 className="w-3.5 h-3.5 shrink-0" />}
               <span>{copied ? 'LINK COPIED' : 'SHARE'}</span>
             </button>
           </div>
